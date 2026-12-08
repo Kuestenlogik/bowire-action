@@ -249,8 +249,10 @@ runs:
           REPORT_ARGS+=(--baseline "$BASELINE")
         fi
         bowire "${REPORT_ARGS[@]}" > scan.md || true
-        # 'error'-level SARIF results are the vulnerable findings.
-        findings=$(grep -oE '"level"[[:space:]]*:[[:space:]]*"error"' scan.sarif 2>/dev/null | wc -l | tr -d ' ')
+        # 'error'-level SARIF results are the vulnerable findings. grep finds
+        # none in a clean scan and exits 1; under pipefail that would end the
+        # step, so a miss counts as zero.
+        findings=$( { grep -oE '"level"[[:space:]]*:[[:space:]]*"error"' scan.sarif 2>/dev/null || true; } | wc -l | tr -d ' ')
         [ -z "$findings" ] && findings=0
         echo "findings=$findings" >> "$GITHUB_OUTPUT"
         if [ "$findings" -gt 0 ] && [ "$FAIL_ON" = "any" ]; then
@@ -284,7 +286,8 @@ runs:
         out=$(node "$GITHUB_ACTION_PATH/perf-delta.mjs" \
           --head test.xml --base "$BASELINE" --out perf.md \
           --threshold-pct "$THRESHOLD_PCT" --min-ms "$THRESHOLD_MS")
-        regressions=$(printf '%s\n' "$out" | grep -oE 'regressions=[0-9]+' | tail -1 | cut -d= -f2)
+        # A missing line counts as zero rather than failing the step under pipefail.
+        regressions=$(printf '%s\n' "$out" | { grep -oE 'regressions=[0-9]+' || true; } | tail -1 | cut -d= -f2)
         [ -z "$regressions" ] && regressions=0
         echo "regressions=$regressions" >> "$GITHUB_OUTPUT"
         if [ "$regressions" -gt 0 ] && [ "$FAIL_ON" = "any" ]; then

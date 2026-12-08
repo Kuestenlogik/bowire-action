@@ -27,8 +27,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: perf-delta tests
-        run: node --test test/perf-delta.test.mjs
+      - name: node tests
+        run: node --test test/perf-delta.test.mjs test/count-lines.test.mjs
 
   selftest:
     runs-on: ubuntu-latest
